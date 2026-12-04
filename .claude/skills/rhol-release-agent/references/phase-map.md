@@ -83,7 +83,14 @@ This stage is `rhol-release-plan`'s steps 6b → 6c → 6d, in order:
   Show the populated `release-from-fbc` command and get confirmation
   before any non-dry-run — a real run creates the shipment MR.
 - **Inputs:** version; ART issue key; `references.issue_list`;
-  Konflux/ART cluster access.
+  Konflux cluster access. **Before step 6b, verify access:** run
+  `oc whoami` and confirm the context points at the kflux cluster — if it
+  errors, times out, or points at another cluster, ask the user to run
+  exactly:
+  `oc login --web https://api.kflux-ocp-p01.7ayg.p1.openshiftapps.com:6443/`
+  (web SSO login — the agent cannot perform it). A stale `art.kubeconfig`
+  or a context pointing at `api.artc2023...` is the ART production
+  cluster, **not** Konflux; do not use it for build discovery.
 - **Capture:** `references.fbc_pullspecs`, `references.eventrouter_nvr`,
   `references.shipment_mr` once created.
 - **Done when:** ART issue carries the issue list + build info; shipment

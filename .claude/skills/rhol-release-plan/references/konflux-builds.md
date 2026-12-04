@@ -6,7 +6,10 @@ in Konflux; dots in the stream become dashes in names. Prefer programmatic acces
 
 ## Programmatic access (preferred)
 
-Requires the `oc` binary and an authenticated session. If not logged in, ask the user to run:
+Requires the `oc` binary and an authenticated session. **Verify first:** run
+`oc whoami` — if it errors, times out, or the current context points at another
+cluster (e.g. `api.artc2023...` is the ART production cluster, **not** Konflux;
+a stale kubeconfig may also point elsewhere), ask the user to run exactly:
 
 ```
 oc login --web https://api.kflux-ocp-p01.7ayg.p1.openshiftapps.com:6443/
