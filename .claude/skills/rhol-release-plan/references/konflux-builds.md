@@ -15,6 +15,9 @@ a stale kubeconfig may also point elsewhere), ask the user to run exactly:
 oc login --web https://api.kflux-ocp-p01.7ayg.p1.openshiftapps.com:6443/
 ```
 
+**Connection to the corporate VPN is required to complete the login** — API
+timeouts during `oc login` or `oc whoami` usually mean the VPN is down.
+
 All release artifacts live in the **`art-logging-tenant`** namespace.
 
 - **Components:** `oc get components -n art-logging-tenant` — product components are prefixed

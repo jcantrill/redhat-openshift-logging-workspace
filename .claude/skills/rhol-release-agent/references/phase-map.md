@@ -88,9 +88,11 @@ This stage is `rhol-release-plan`'s steps 6b → 6c → 6d, in order:
   errors, times out, or points at another cluster, ask the user to run
   exactly:
   `oc login --web https://api.kflux-ocp-p01.7ayg.p1.openshiftapps.com:6443/`
-  (web SSO login — the agent cannot perform it). A stale `art.kubeconfig`
-  or a context pointing at `api.artc2023...` is the ART production
-  cluster, **not** Konflux; do not use it for build discovery.
+  (web SSO login — the agent cannot perform it). **Connection to the
+  corporate VPN is required to complete the login** — API timeouts during
+  `oc login` or `oc whoami` usually mean the VPN is down. A stale
+  `art.kubeconfig` or a context pointing at `api.artc2023...` is the ART
+  production cluster, **not** Konflux; do not use it for build discovery.
 - **Capture:** `references.fbc_pullspecs`, `references.eventrouter_nvr`,
   `references.shipment_mr` once created.
 - **Done when:** ART issue carries the issue list + build info; shipment
