@@ -12,7 +12,7 @@ argument-hint: '6.2.13'
 
 ## Overview
 
-Audits JIRA issues for an upcoming OpenShift Logging release to verify readiness for QE, proper release note configuration, sprint assignment, and `/hold` labels on open PRs prior to code-freeze. Flagged issues are triaged interactively — the user decides how each is resolved — before the final report is produced, and the surviving list can be written into the ART release issue.
+Audits JIRA issues for an upcoming OpenShift Logging release to verify readiness for QE, proper release note configuration, sprint assignment, and `/hold` labels on open PRs prior to code-freeze. Flagged issues are triaged interactively — the user decides how each is resolved — before the final report is produced, and the surviving list can be written into the ART release issue. **The surviving list excludes issues labeled `no-rn` or with Release Note Type "Release Note Not Required"** — they do not ship in the errata, so they never go on the ART issue or into the `release-from-fbc` `jira-bugs` parameter (the artcd bot fetches every key, and restricted issues fail the pipeline with a Jira 404).
 
 ---
 

@@ -42,7 +42,12 @@ posts only after the user approves. Never post unattended.
 - **Inputs:** version.
 - **Capture:** `references.issue_list` (the surviving audited list, as
   issue keys) and `references.art_issue` if newly found; note audit
-  findings in `actions`.
+  findings in `actions`. **Exclude from `issue_list`** every issue
+  labeled `no-rn` or with RN Type "Release Note Not Required" — those do
+  not ship in the errata and must not be written to the ART issue or
+  passed to `release-from-fbc` (the artcd bot fetches each key, and
+  restricted ones fail the whole pipeline with a Jira 404; seen on
+  6.5.5: LOG-9872).
 - **Done when:** the audit reports no unresolved findings and the
   surviving issue list is recorded in state (`references.issue_list`).
   The ART issue is **not** written in S1a — `rhol-release-plan` writes
