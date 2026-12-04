@@ -57,11 +57,15 @@ posts only after the user approves. Never post unattended.
 This stage is `rhol-release-plan`'s steps 6b → 6c → 6d, in order:
 
 - **Step 6b — build discovery:** follow
-  `.claude/skills/rhol-release-plan/references/konflux-builds.md`: FBC
-  builds per operator (latest successful group of runs per operator; the
-  stream's OCP-version count × operators, not a fixed eight), plus the
-  **eventrouter NVR** from the most recent staging release's annotations
-  (eventrouter is not in the FBCs — it must be collected separately).
+  `.claude/skills/rhol-release-plan/references/konflux-builds.md`: check
+  component builds and staging releases (staging must be newer than the
+  components), collect the **eventrouter NVR** from the most recent
+  eventrouter staging release's annotations (eventrouter is not in the
+  FBCs — it must be collected separately), then for each operator's latest
+  successful group of FBC runs note the **FBC IMAGE_DIGEST** from each
+  PipelineRun's results — forming digest pullspecs
+  `quay.io/redhat-user-workloads/ocp-art-tenant/art-fbc@sha256:<digest>`
+  (the stream's OCP-version count × operators, not a fixed eight).
   As a cross-check you may run
   `bash .claude/skills/rhol-zstream-validation/scripts/find_fbc_builds.sh <version> [--package <pkg>]`
   (scope to one package only for single-package z-streams); on success it

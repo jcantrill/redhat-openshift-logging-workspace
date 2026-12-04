@@ -23,9 +23,10 @@ All release artifacts live in the **`art-logging-tenant`** namespace.
   (e.g. `fbc-ri-stage-logging-6-0-cluster-logging-operator`).
 
 Inspect a single release's artifacts with `oc get release <name> -n art-logging-tenant -o yaml`
-(or `-o json`) — the artifact list carries the image tags/NVRs needed below. Use
-`oc get <resource> <name> -o yaml` on any component/release to see its full status, and check
-PipelineRuns (`oc get pipelineruns -n art-logging-tenant`) to confirm builds succeeded.
+(or `-o json`) — the artifact list carries the image NVRs needed below, and the FBC builds'
+results carry the image digests. Use `oc get <resource> <name> -o yaml` on any
+component/release to see its full status, and check PipelineRuns
+(`oc get pipelineruns -n art-logging-tenant`) to confirm builds succeeded.
 
 Equivalent Konflux UI URLs (fallback or for handing the user a link; replace `X-Y`, e.g. `6-5`):
 
@@ -57,28 +58,32 @@ Equivalent Konflux UI URLs (fallback or for handing the user a link; replace `X-
    operator, the assembly, and the OCP version) and a `build-pipelinerun` label naming the
    component. List them chronologically:
    `oc get snapshots -n art-logging-tenant --sort-by=.metadata.creationTimestamp`.
-5. **Derive the FBC tags.** The `v<ocp>__operator_nvr__<NVR>` tags are applied by the fbc builds'
-   "apply-tags" step, but PipelineRuns are aggressively pruned and the quay `art-fbc` tag list is
-   not readable with cluster credentials — so derive them instead: take the operator NVR from the
-   newest successful stage release's image list (step 2/3 method:
-   `oc get release <name> -o yaml` and grep the operator container NVR), then form one tag per
-   target OCP version (currently v4.19–v4.22), all sharing that NVR:
-   `v4.19__operator_nvr__ose-cluster-logging-operator-container-6.5.4-202611092006.p2.g8df5748.assembly.stream.el9`
-   (validated: the derived tags match the pattern of tags previously written by hand to ART
-   tickets). Present the tags to the user as pattern-derived, not registry-verified.
-6. You now have one eventrouter image and **eight FBC tags**. Prefix each FBC tag with the
+5. **Note the FBC IMAGE_DIGEST for each run.** Each FBC build records its image digest in the
+   results section of the PipelineRun details. Programmatically it is the annotation
+   `test.appstudio.openshift.io/result-image-digest` on the PipelineRun, and the same digest is
+   carried on the build's snapshot alongside `result-image-url`
+   (e.g. `sha256:ebf5812f36378b9eef6e3546e62d282fd81c60b8c0ab5aebecde7ff9733c234d`). Collect one
+   digest per PipelineRun in each operator's latest successful group of four.
+6. You now have one eventrouter image and **eight FBC image digests**. Append each digest to the
    repository to form the full image name:
-   `quay.io/redhat-user-workloads/ocp-art-tenant/art-fbc:<tag>`
+   `quay.io/redhat-user-workloads/ocp-art-tenant/art-fbc@sha256:ebf5812f36378b9eef6e3546e62d282fd81c60b8c0ab5aebecde7ff9733c234d`
+
+   As a cross-check, `rhol-zstream-validation`'s
+   `scripts/find_fbc_builds.sh <version>` harvests exactly these digests (with per-operator
+   completeness gates); read its result with
+   `python3 .claude/skills/rhol-zstream-validation/scripts/lib/state.py <version> get builds`.
 
 ## Gotchas
 
 - Never mix FBC runs from different "groups of four" — each operator's four runs must come from
   the same latest successful group.
 - Never use a staging release that is older than the component builds it should contain.
-- FBC PipelineRuns are pruned quickly (only a handful retained) — do not rely on reading their
-  apply-tags step; derive the tags as in step 5.
+- FBC PipelineRuns are pruned quickly (only a handful retained) — read the digest from the
+  results annotations while the runs are retained, or from the corresponding snapshots, which
+  keep the digest annotation after run pruning. Do not fall back to `v<ocp>__operator_nvr__`
+  tags: the release now ships digests, and tag-derived pullspecs are registry-unverified.
 - Newer fbc component builds may exist than the newest stage release for that operator; if so,
   flag it in the 6c summary — they most likely re-pin the same operator NVR, but a newer operator
-  build would change the tags.
+  build would change the digests.
 - The Konflux UI is a JavaScript app: plain HTTP fetches return nothing. Use the `oc` programmatic
-  access above, or ask the user to paste the tags/NVR from the UI.
+  access above, or ask the user to paste the digests/NVR from the UI.

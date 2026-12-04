@@ -69,12 +69,15 @@ writes **both** the issue list and the build information:
 - the **issue list** (JIRA issues for the release), and
 - the **build information**: one eventrouter NVR (e.g.
   `ose-logging-eventrouter-container-6.5.2-202608131800.p2.ge2c2ae9.assembly.stream.el9`)
-  plus the FBC image pullspecs — tag form
-  (`quay.io/redhat-user-workloads/ocp-art-tenant/art-fbc:v4.19__operator_nvr__...`)
-  or digest form (`...art-fbc@sha256:...`). Accept either form; the
-  expected count is 2 × the stream's OCP versions for a two-operator
-  release (eight on a four-OCP stream, ten on five), or 1 × for a
-  single-package z-stream. Never hard-code "eight".
+  plus the FBC image **digest** pullspecs —
+  `quay.io/redhat-user-workloads/ocp-art-tenant/art-fbc@sha256:<digest>`,
+  one per FBC PipelineRun's IMAGE_DIGEST result. The expected count is
+  2 × the stream's OCP versions for a two-operator release (eight on a
+  four-OCP stream, ten on five), or 1 × for a single-package z-stream.
+  Never hard-code "eight". Tag-form pullspecs
+  (`...art-fbc:v<ocp>__operator_nvr__...`) appear on older ART issues
+  (≤ 6.5.4) — accept them as legacy, but new releases are prepared with
+  digests.
 
 Stage decision:
 
