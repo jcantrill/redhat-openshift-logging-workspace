@@ -153,7 +153,10 @@ the user chooses, then re-query the affected issues to confirm the flag clears.
 
 1. Write the full Markdown report to file: `RELEASE_AUDIT_<VERSION>.md` (e.g., `RELEASE_AUDIT_6.2.13.md`).
 2. Provide clickable Jira bulk query links for any non-empty flagged section:
-   `https://redhat.atlassian.net/issues/?jql=key%20in%20(<COMMA_SEPARATED_KEYS>)`
+   `https://redhat.atlassian.net/issues/?jql=key%20in%20%28<COMMA_SEPARATED_KEYS>%29`
+   **Percent-encode every unsafe character** — spaces `%20`, commas `%2C`, and
+   especially parentheses `%28`/`%29`. An unencoded `)` terminates a Markdown
+   link, so the URL renders truncated and cannot be clicked or copied.
 3. Output the final summary table and blockers to the user interface upon completion.
 
 ---
@@ -171,7 +174,7 @@ the user chooses, then re-query the affected issues to confirm the flag clears.
 
 ## 2. CVEs with Wrong Release Note Type
 **Count:** <N>
-[View Issues in Jira](https://redhat.atlassian.net/issues/?jql=key%20in%20(...)) *(omit link if Count is 0)*
+[View Issues in Jira](https://redhat.atlassian.net/issues/?jql=key%20in%20%28...%29) *(omit link if Count is 0)*
 - List of CVEs with incorrect RN Type (or "None ✅")
 
 ## 3. Other Issues (Bug, Task, Weakness, etc.)
@@ -181,25 +184,25 @@ the user chooses, then re-query the affected issues to confirm the flag clears.
 
 ## 4. Issues Missing Release Notes
 **Count:** <N> ❌ BLOCKING
-[View Issues in Jira](https://redhat.atlassian.net/issues/?jql=key%20in%20(...)) *(omit link if Count is 0)*
+[View Issues in Jira](https://redhat.atlassian.net/issues/?jql=key%20in%20%28...%29) *(omit link if Count is 0)*
 - Criteria: Non-CVE lacking RN Text, 'no-rn' label, and RN Type != 'Release Note Not Required'
 | Key | Type | Assignee | Status | Action Required |
 
 ## 5. Issues with Wrong Status
 **Count:** <N> ❌ BLOCKING
-[View Issues in Jira](https://redhat.atlassian.net/issues/?jql=key%20in%20(...)) *(omit link if Count is 0)*
+[View Issues in Jira](https://redhat.atlassian.net/issues/?jql=key%20in%20%28...%29) *(omit link if Count is 0)*
 - Issues in "Code Review", "POST", or non-QE ready states
 | Key | Status | Linked PR | PR State | Required Transition / Action |
 
 ## 6. Private Issues with Security Level (Non-CVE)
 **Count:** <N>
-[View Issues in Jira](https://redhat.atlassian.net/issues/?jql=key%20in%20(...)) *(omit link if Count is 0)*
+[View Issues in Jira](https://redhat.atlassian.net/issues/?jql=key%20in%20%28...%29) *(omit link if Count is 0)*
 - Non-CVE issues where `security != null` lacking `no-rn` or public clone.
 - If Count is 0: "No private issues found ✅"
 
 ## 7. PRs Missing /hold Label
 **Count:** <N> ❌ BLOCKING
-[View Issues in Jira](https://redhat.atlassian.net/issues/?jql=key%20in%20(...)) *(omit link if Count is 0)*
+[View Issues in Jira](https://redhat.atlassian.net/issues/?jql=key%20in%20%28...%29) *(omit link if Count is 0)*
 | PR URL | PR State | Linked Jira Issue | Assignee | Status |
 - If Count is 0: "All open PRs have /hold label ✅"
 
