@@ -74,7 +74,7 @@ This stage is `rhol-release-plan`'s steps 6b → 6c → 6d, in order:
   Do **not** enter the full `rhol-zstream-validation` flow.
 - **Step 6c — write the ART issue:** `rhol-release-plan` step 6c writes
   the audited issue list (from `references.issue_list`) and the build
-  information (eventrouter NVR + FBC pullspecs, tag or digest form) to
+  information (eventrouter NVR + FBC digest pullspecs from step 6b) to
   the ART issue in one edit, after showing a **summary of everything that
   will be written** and getting the user's confirmation. Never edit the
   ART issue content yourself outside that confirmed step.
