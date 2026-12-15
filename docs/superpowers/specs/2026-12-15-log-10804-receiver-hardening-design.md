@@ -55,8 +55,9 @@ The fix (per the LOG-10804 action plan, revised):
 
 ## Constraints
 
-- Must not regress the legacy singleton (`openshift-logging/instance`) or any
-  CLF with application/infrastructure/audit inputs.
+- Must not regress any CLF with application/infrastructure/audit inputs
+  (including reserved-input pipelines — these are ordinary CLFs, not a special
+  singleton case).
 - The dev-preview annotation
   `logging.openshift.io/dev-preview-enable-collector-as-deployment` is dropped
   entirely (not honored as an override).

@@ -16,7 +16,7 @@
 - Do not modify anything under `hack/` (user's uncommitted work) or the untracked `clf.deleteme`, `deleteme.yaml`, `.claude/worktrees/`.
 - Work on a branch created from `origin/master` named `LOG-10804-receiver-only-hardening` (confirm with Jeff whether the PR should target `master` or `release-6.7` before opening it — the CVE tracks openshift-logging-6.7).
 - Commit messages: `LOG-10804: <summary>`, ending with `Co-Authored-By: Claude Code <noreply@anthropic.com>`.
-- No changes to non-receiver CLF behavior: legacy singleton (`openshift-logging/instance`), audit-only, application-only CLFs keep DaemonSet + metadata-reader + SCC exactly as today.
+- No changes to non-receiver CLF behavior: audit-only, application-only, and reserved-input-pipeline CLFs (ordinary CLFs — the former `openshift-logging/instance` singleton is not a special case) keep DaemonSet + metadata-reader + SCC exactly as today.
 - **No RBAC deletion, cleanup, or ownerRef changes** — CRBs are cluster-scoped and cannot be owner-ref'd by namespaced owners; SCC Role/RoleBinding cleanup is deferred to the separate cluster resource cleanup effort. Creation-gating only. Do not touch `cleanupClusterScopedResources` and do not add any delete paths for grants.
 - The design and plan docs live in the workspace repo (`redhat-openshift-logging-workspace` under `docs/superpowers/`); do not commit them to `cluster-logging-operator`.
 
@@ -27,7 +27,7 @@ Five input classes the tests must pin (each mapped to its owning task):
 1. **Declared-but-unreferenced inputs**: an `application` input declared but not referenced by any pipeline still generates a collector source, so it must still require the `collect-application` SAR and must still force a DaemonSet (pre-existing hole; otherwise the receiver fix is bypassable). → Task 1 (SAR) and Task 2 (DaemonSet) tests.
 2. **Initializer ordering**: permission validation must see the post-initialization `spec.inputs` — tests that exercise reserved pipeline refs must initialize or declare the inputs, pinning the production ordering guarantee. → Task 1 tests.
 3. **Upgrade transition**: this fix must not *create* the grants for receiver-only CLFs, and must not attempt to delete pre-existing ones — stale grants from pre-fix operators linger by design (deferred to the separate cluster resource cleanup effort, noted in RN). → Task 3 tests.
-4. **Legacy singleton regression**: `openshift-logging/instance` with reserved-input pipelines must remain a DaemonSet with metadata-reader CRB and SCC RBAC present. → Task 3 test.
+4. **Non-receiver CLF regression**: any CLF with non-receiver inputs — e.g. reserved-input pipelines (`application`/`infrastructure`/`audit` refs) or declared application inputs — must remain a DaemonSet with metadata-reader CRB and SCC RBAC present. These are ordinary CLFs; the `openshift-logging/instance` singleton is not a special case. → Task 3 test.
 5. **Breaking-change blast radius**: after the fix, a receiver-only CLF whose SA lacks the virtual permission must go `Authorized=false` and have its collector undeployed (`MustUndeployCollector` path). → Task 5 e2e + release-note content in Task 6.
 
 ---
@@ -157,7 +157,7 @@ Co-Authored-By: Claude Code <noreply@anthropic.com>"
 `internal/controller/observability/collector_test.go` (full `ReconcileCollector` harness):
 
 - Receiver-only CLF (buffered and unbuffered variants): after reconcile, the `metadata-reader-<ns>-<sa>` CRB must NOT exist, the SCC Role/RoleBinding must NOT exist, and the workload is a Deployment (not a DaemonSet).
-- Legacy singleton-style CLF (reserved-input pipelines): CRB + SCC RBAC exist and workload is a DaemonSet (regression pin).
+- Non-receiver CLF (reserved-input pipelines or a declared application input — an ordinary CLF, not a singleton special case): CRB + SCC RBAC exist and workload is a DaemonSet (regression pin).
 
 - [ ] **Step 2: Run tests to verify they fail**
 
