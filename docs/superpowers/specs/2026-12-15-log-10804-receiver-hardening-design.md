@@ -111,6 +111,8 @@ The fix (per the LOG-10804 action plan, revised):
 
 ### Workload type (`internal/api/observability/forwarder.go`)
 
+- The receiver-only Deployment's replica count is **never reverted** by reconciliation: `reconcile.Deployment` preserves the live count so users can adjust it directly on the Deployment (e.g. `kubectl scale`, including scale-to-zero). The operator's default (2) applies only on creation.
+
 - New predicate `Inputs.HasOnlyReceiverSources()` — true iff there are declared
   inputs and all are receivers.
 - `DeployAsDeployment(forwarder)` = `HasOnlyReceiverSources()` — no annotation

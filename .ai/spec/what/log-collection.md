@@ -53,6 +53,7 @@ The ClusterLogForwarder CR defines which logs are collected. The collector (Vect
 27. Collector supports `terminationGracePeriodSeconds`. `[GA]`
 28. Collector supports `networkPolicy` configuration. `[GA]`
 29. `managementState` can be set to `Unmanaged` to prevent the operator from reconciling the collector. `[GA]`
+30. A receiver-only collector Deployment's replica count can be adjusted directly on the Deployment (e.g. `kubectl scale`) and is preserved across reconciles; the operator's default applies only when the Deployment is first created. `[PLANNED: LOG-10804]`
 
 ### Log File Metric Exporter
 
