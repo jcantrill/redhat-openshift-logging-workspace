@@ -21,10 +21,10 @@ ClusterLogForwarder (CLF) collectors receive the minimum privileges their declar
 
 ### RBAC Grants and Security Context
 
-10. The `metadata-reader` ClusterRoleBinding (cluster-wide read of pod/node metadata for kubernetes-metadata enrichment) is created only for CLFs with at least one non-receiver declared input. Receiver-only CLFs do not receive it. `[PLANNED: LOG-10804]`
+10. The `metadata-reader` ClusterRoleBinding (cluster-wide read of pod/node metadata for kubernetes-metadata enrichment) is created only for CLFs with at least one non-receiver declared input. Receiver-only CLFs do not receive it, and a stale `metadata-reader` binding for their service account is pruned during reconciliation, when validation fails, and on CLF deletion — discovered by RoleRef and subject (never by name), never pruning a binding another CLF in the namespace still needs or the LogFileMetricExporter's binding. `[PLANNED: LOG-10804]`
 11. The `logging-scc` `use` grant (Role/RoleBinding) and the `spc_t` SELinux security context are applied only to DaemonSet collectors. Receiver-only Deployments run without them under the restricted SCC. `[PLANNED: LOG-10804]`
 12. Receiver-only Deployments use an emptyDir data dir; DaemonSet collectors use a hostPath data dir. Disk-buffered (`deliveryMode: AtLeastOnce`) receiver-only Deployments buffer to emptyDir: buffer contents survive container restarts but not pod rescheduling. `[PLANNED: LOG-10804]`
-13. Grants are **creation-gated only**: grants created by an earlier operator for a CLF that later becomes receiver-only are not deleted by reconciliation. Stale-grant cleanup is a separate cluster resource cleanup effort. `[PLANNED: LOG-10804]`
+13. `metadata-reader` grants are created or pruned per rule 10. The `logging-scc` grant is **creation-gated only**: it is created for DaemonSet collectors and skipped for receiver-only Deployments, but a stale `logging-scc` grant is never deleted — its cleanup, along with the CLF finalizer, operator RBAC regen, and container-source input scoping, belongs to the separate cluster resource cleanup effort (LOG-10824). `[PLANNED: LOG-10804]`
 14. The `system:auth-delegator` ClusterRoleBinding for metrics-endpoint authentication is created for every collector regardless of inputs. `[GA]`
 
 ## Configuration Surface
@@ -38,7 +38,7 @@ ClusterLogForwarder (CLF) collectors receive the minimum privileges their declar
 
 ## Constraints
 
-- **ClusterRoleBindings cannot be owner-referenced** by namespaced owners (the CLF), so ClusterRoleBinding lifecycle cannot rely on garbage collection or finalizers. This fix therefore gates creation only and performs no CRB deletion or cleanup.
+- **ClusterRoleBindings cannot be owner-referenced** by namespaced owners (the CLF), so the `metadata-reader` binding cannot rely on garbage collection and is pruned explicitly instead; deletion-time pruning is best-effort until the CLF finalizer lands (LOG-10824).
 - The breaking change in LOG-10804 (rules 3–4, 7–12) requires users to grant receiver CLF ServiceAccounts the appropriate virtual permission **before** upgrading; otherwise the CLF reports `Authorized=false` and collection stops.
 
 ## Cross-References

@@ -304,3 +304,7 @@ Invoke the `add-release-notes` skill for LOG-10804. Content must cover, at minim
 Add the RN draft as a comment on LOG-10804 (via `addOrEditJiraIssueComment`) and note the doc implications for the existing KCS mitigation article. Flag to Jeff that docs/RN sign-off should precede the code PR merge per the action plan.
 
 - [ ] **Step 3: No commit** (Jira content only) — report the comment URL back.
+
+## Post-implementation revision (2026-12-16)
+
+After the final review, the constraint "creation-gating only — no RBAC deletion" was revised per a follow-up instruction: the implementation (rebased onto upstream master as a single squashed commit) now also **prunes** the `metadata-reader` ClusterRoleBinding for a receiver-only CLF's service account, following the LOG-10824 pattern — discovered by RoleRef + subject (never by name), guarded against sibling CLFs that still need the binding and against the LogFileMetricExporter's binding, and executed on the reconcile, validation-failure (undeploy), and forwarder-deletion paths. The SCC Role/RoleBinding remains creation-gated only; the CLF finalizer, operator RBAC regen, and container-source scoping remain in LOG-10824.

@@ -39,15 +39,17 @@ The fix (per the LOG-10804 action plan, revised):
 
 ## Non-goals / anti-goals
 
-- **No RBAC deletion/cleanup changes of any kind.** CRBs are cluster-scoped and
-  cannot carry ownerRefs from namespaced owners (finalizer/GC does not work),
-  so this fix does not attempt to delete or clean up existing
-  ClusterRoleBindings — neither on spec transition nor on CLF deletion.
-  Stale-grant cleanup (both the lingering metadata-reader CRBs and SCC
-  Role/RoleBindings from pre-fix operators) belongs to a separate cluster
-  resource cleanup effort. This fix is **creation-gating only**. Consequence
-  (documented in RN): grants created by a pre-fix operator linger until that
-  separate cleanup (or manual removal).
+- **No SCC grant cleanup.** The `logging-scc` Role/RoleBinding remains
+  creation-gated only; stale SCC grants from pre-fix operators belong to the
+  separate cluster resource cleanup effort (LOG-10824), as do the finalizer,
+  the operator RBAC regen, and the container-source scoping (deletion-time
+  metadata-reader cleanup is best-effort until LOG-10824's finalizer lands).
+- (Revised 2026-12-16) The original "creation-gating only, no CRB deletion"
+  constraint was superseded by a follow-up instruction: metadata-reader
+  ClusterRoleBindings that the receiver-only gating makes unnecessary ARE now
+  pruned following the LOG-10824 pattern (RoleRef+subject discovery,
+  sibling-forwarder safety, LogFileMetricExporter guard) on the reconcile,
+  validation-failure, and deletion paths.
 - No change to how non-receiver CLFs are granted RBAC (broader overhaul is a
   follow-up).
 - No OLM/CRD aggregation changes (resolved by disabling aggregation per the KCS).
@@ -120,9 +122,13 @@ The fix (per the LOG-10804 action plan, revised):
 - `ReconcileRBAC` gains two flags: `needMetadataReader` (true when not
   receiver-only) and `needSCC` (true only when DaemonSet, i.e. not
   receiver-only — buffering is irrelevant).
-- **Creation-gating only**: when receiver-only, skip creating both the
-  `metadata-reader-<ns>-<sa>` ClusterRoleBinding and the SCC Role/RoleBinding.
-  No deletion logic for either — stale-grant cleanup is a separate effort.
+- Metadata-reader: create when not receiver-only; when receiver-only, **prune**
+  the service account's existing `metadata-reader` ClusterRoleBinding
+  (discovered by RoleRef + subject, never by name), with sibling-forwarder
+  safety and a LogFileMetricExporter guard — on the reconcile,
+  validation-failure, and deletion paths (LOG-10824 pattern).
+- logging-scc Role/RoleBinding: creation-gated only (create when DaemonSet,
+  skip when receiver-only); no deletion.
 - `system:auth-delegator` metrics CRB stays unconditional (metrics auth, not
   part of the finding).
 
@@ -146,9 +152,10 @@ The fix (per the LOG-10804 action plan, revised):
   `collect` on `logs/infrastructure` and continue to. Receiver-only CLFs stop
   being DaemonSets; any node-local expectations change.
 - Receiver-only CLFs no longer get the `metadata-reader` binding or
-  `logging-scc` use **created**; grants created by earlier operators are not
-  removed by this fix (separate cluster resource cleanup) and may need manual
-  removal.
+  `logging-scc` use **created**; stale `metadata-reader` bindings are pruned on
+  reconcile, validation failure, and forwarder deletion (best-effort until
+  LOG-10824's finalizer lands). Stale `logging-scc` grants are not removed
+  (separate cluster resource cleanup) and may need manual removal.
 - Disk-buffered (`AtLeastOnce`) receiver-only deployments buffer to emptyDir:
   buffer contents do not survive pod rescheduling.
 - Declared-but-unreferenced inputs now require their collection permission
